@@ -84,3 +84,7 @@
 .puzzle:not(.show) { opacity: 0; visibility: hidden; }
 .puzzle { transition: transform .4s cubic-bezier(.3,1.4,.5,1), opacity .3s, visibility 0s linear .4s; }
 .puzzle.show { transition: transform .4s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
+
+/* graphics quality toggle: Auto adapts to the device, HD keeps full sharpness */
+.hd-btn { font: 800 13px/1 'Baloo 2', system-ui, sans-serif; letter-spacing: .02em; color: var(--ink, #3a2a1a); }
+.hd-btn.on { background: linear-gradient(180deg, #ffd977, #f3a93a); color: #4a2600; box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 190, 70, .8); }

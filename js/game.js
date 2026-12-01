@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "./vendor/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/jsm/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "./vendor/jsm/utils/SkeletonUtils.js";
-const BUILD = "1796119774";
+const BUILD = "1796121738";
 /* =====================================================================
    Chakravyuha Run — game engine (KiddyMaitri)
    A 3D runner through the seven rings of the Chakravyuha. The hero runs by himself;
@@ -60,7 +60,7 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const store = {
   load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } },
   save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ lang: S.lang, sound: audio.on, hero: S.hero, level: S.level, seen: S.seen, scores: S.scores, name: S.name })); }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ lang: S.lang, sound: audio.on, hero: S.hero, level: S.level, seen: S.seen, scores: S.scores, name: S.name, hd: typeof R !== "undefined" && R.hd })); }
     catch { /* private mode */ }
   },
 };
@@ -647,9 +647,19 @@ try {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 } catch (e) { renderer = null; }
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
-const R = { pr: Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 1.75), maxPr: Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 1.75), w: 1, h: 1, frames: 0, acc: 0, low: false };
+// quality: "auto" adapts to the device, "hd" keeps full sharpness and shadows always
+const R = { hd: saved.hd === true, w: 1, h: 1, frames: 0, acc: 0, low: false, slow: 0, fast: 0, grace: 5 };
+function setQuality(hd, init) {
+  R.hd = hd; const dpr = devicePixelRatio || 1;
+  R.maxPr = hd ? Math.min(dpr, 2) : Math.min(dpr, MOBILE ? 1.5 : 1.75);
+  R.minPr = hd ? R.maxPr : Math.min(R.maxPr, MOBILE ? .85 : 1);
+  R.pr = R.maxPr; R.low = false; R.slow = R.fast = 0; R.grace = 4;
+  if (init) return;
+  sun.castShadow = true; resize3d();
+}
 const camera = new THREE.PerspectiveCamera(60, 1, .1, 240);
-if (/lite/.test(location.search)) { R.pr = R.maxPr = .5; }
+setQuality(R.hd, true);
+if (/lite/.test(location.search)) { R.pr = R.maxPr = R.minPr = .5; }
 const scene = new THREE.Scene();
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 function resize3d() {
@@ -664,13 +674,20 @@ function resize3d() {
 }
 // keep it smooth on slow devices: lower the resolution, then drop soft shadows
 function perfWatch(dt) {
+  if (R.hd) return;
+  if (R.grace > 0 || dt > .2) { R.grace -= Math.min(dt, .1); R.frames = 0; R.acc = 0; return; }   // ignore loading, shader warm-up and tab switches
   R.frames++; R.acc += dt;
   if (R.acc < 2) return;
   const avg = R.acc / R.frames; R.frames = 0; R.acc = 0;
-  if (avg > 1 / 38) {
-    if (R.pr > .75) { R.pr = Math.max(.75, R.pr - .2); resize3d(); }
+  if (avg > 1 / 34) {                         // really struggling, twice in a row: step down gently
+    R.fast = 0; if (++R.slow < 2) return; R.slow = 0;
+    if (R.pr > R.minPr + .01) { R.pr = Math.max(R.minPr, R.pr - .15); resize3d(); }
     else if (!R.low) { R.low = true; sun.castShadow = false; }
-  } else if (avg < 1 / 57 && R.pr < R.maxPr - .15) { R.pr += .1; resize3d(); }
+  } else if (avg < 1 / 50) {                  // smooth again: win the quality back
+    R.slow = 0; if (++R.fast < 2) return; R.fast = 0;
+    if (R.low) { R.low = false; sun.castShadow = true; }
+    else if (R.pr < R.maxPr - .01) { R.pr = Math.min(R.maxPr, R.pr + .15); resize3d(); }
+  } else R.slow = R.fast = 0;
 }
 
 // ------------------------------------------------------------ small painted textures
@@ -2349,6 +2366,7 @@ const app = $("#app");
 const toloHome = new Tolo($('[data-tolo="home"]')), toloIntro = new Tolo($('[data-tolo="intro"]'));
 const homeSpeech = new Speech($("#home-say")), introSpeech = new Speech($("#intro-say")), talkSpeech = new Speech($("#talk-text"));
 function setScreen(name) {
+  R.grace = 3;
   app.dataset.screen = name;
   S.mode = name;
   $("#touch").style.display = name === "play" ? "block" : "none";
@@ -2384,6 +2402,7 @@ const ui = {
     const best = S.scores[0];
     $("#best-chip").textContent = best ? `🏆 ${nf(best.score)}` : "🏆 0";
     $("#home-sound").innerHTML = icon(audio.on ? "i-sound" : "i-mute");
+    $("#home-hd").textContent = R.hd ? "HD" : "Auto"; $("#home-hd").classList.toggle("on", R.hd);
   },
   hud(force) {
     const L = this.lastHud, tm = Math.max(0, G.time);
@@ -2625,6 +2644,7 @@ document.addEventListener("click", (e) => {
     case "rnext": if (introSpeech.talking) introSpeech.finish(); else if (S.page + 1 < t("rules").length) { S.page++; audio.play("page"); renderRules(); } else closeRules(); break;
     case "rskip": closeRules(); break;
     case "sound": toggleSound(); break;
+    case "hd": setQuality(!R.hd); store.save(); audio.play("click"); ui.home(); ui.toast(t(R.hd ? "hdOn" : "hdOff"), 2200); break;
     case "lang": cycleLang(); break;
     case "home": case "tohome": goHome(); break;
     case "pause": audio.play("click"); setPaused(!S.paused); break;
