@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chakravyuha Run | KiddyMaitri</title>
+<meta name="description" content="A 3D adventure through the seven worlds of the Chakravyuha. Run, jump, slide and shoot, answer the guardians' puzzles (maths, riddles and stories of ancient India) and escape the shadow demon. In English, Hindi and Odia.">
+<meta name="theme-color" content="#3A1E10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Chakravyuha Run">
+<meta property="og:description" content="Run the maze. Answer the guardians. Break free! — English, हिन्दी, ଓଡ଼ିଆ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%233A1E10'/%3E%3Cg fill='none' stroke='%23FFD45C' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M50 12a38 38 0 1 1-30 15'/%3E%3Cpath d='M50 26a24 24 0 1 1-20 11'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='8' fill='%23FF5A3C'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/baloo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/vendor/three.module.js">
+<link rel="stylesheet" href="css/base.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/run2.css?v=2">
+</head>
+<body>
+<!-- the 3D world -->
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="touch" aria-hidden="true"></div>
+
+<div id="app" data-screen="loading">
+
+  <section id="loading" class="screen" aria-label="Loading">
+    <div class="load-ring"></div><p data-t="loading">Loading…</p><div class="load-bar"><i id="load-fill"></i></div>
+  </section>
+
+  <!-- =========================================================== OPENING SCREEN -->
+  <section id="home" class="screen" aria-label="Home">
+    <header class="home-top">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>KiddyMaitri</span></div>
+      <div class="home-tools">
+        <div class="lang-switch" role="group">
+          <button data-lang="en" lang="en">English</button>
+          <button data-lang="hi" lang="hi">हिन्दी</button>
+          <button data-lang="or" lang="or">ଓଡ଼ିଆ</button>
+        </div>
+        <button class="chip-btn" id="best-chip" data-act="scores">🏆 0</button>
+        <button class="round-btn" id="home-sound" data-act="sound" aria-label="Sound"></button>
+      </div>
+    </header>
+    <div class="home-main">
+      <div class="title-block">
+        <h1 class="game-title"><span data-t="title"></span></h1>
+        <p class="game-sub" data-t="sub"></p>
+      </div>
+      <div class="pick-panel">
+        <div class="hero-line" id="hero-line"></div>
+        <h2 data-t="level"></h2>
+        <div class="levels" id="levels"></div>
+        <div class="home-btns">
+          <button class="btn btn-ghost" data-act="how"><span data-t="howTo"></span></button>
+          <button class="btn btn-ghost" data-act="scores">🏆 <span data-t="scores"></span></button>
+          <button class="btn btn-gold btn-play" data-act="play">⚔️ <span data-t="play"></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="home-tolo">
+      <div data-tolo="home"></div>
+      <div class="bubble"><small data-t="toloSays"></small><p id="home-say"></p></div>
+    </div>
+    <footer class="home-foot"><span data-t="keys"></span><span id="more-games"></span></footer>
+  </section>
+
+  <!-- =========================================================== GAME HUD -->
+  <section id="play" class="screen" aria-label="Game">
+    <div class="hud-top">
+      <div class="hud-box" id="hud-score"><small data-t="score"></small><b>0</b></div>
+      <div class="hud-box coins" id="hud-coins"><small>🪙</small><b>0</b></div>
+      <div class="hud-time" id="hud-time"><small data-t="time"></small><b>0:00</b></div>
+      <div class="hud-box ring" id="hud-ring"><div id="mini-map"></div><b></b><i class="ring-prog" id="ring-prog"></i></div>
+      <button class="round-btn" data-act="pause" aria-label="Pause">⏸</button>
+    </div>
+    <div class="hud-sub">
+      <div class="lives" id="hud-lives" aria-label="Lives"></div>
+      <div class="shadow-meter" id="shadow-meter"><small data-t="danger"></small><i></i></div>
+    </div>
+    <div class="hud-streak" id="hud-streak"></div>
+    <div class="act-btns">
+      <button class="power-btn2" id="power-btn" data-act="power" aria-label="Divine power"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="trk"/><circle cx="50" cy="50" r="44" class="fill" id="power-fill"/></svg><em>✨</em></button>
+      <button class="bow-btn" id="bow-btn" data-act="shoot" aria-label="Shoot">🏹</button>
+    </div>
+    <div class="danger-vig" id="danger-vig"></div>
+    <div class="hint" id="hint"></div>
+    <div class="toasts" id="toasts"></div>
+    <div class="count" id="count"></div>
+    <div class="ring-banner" id="ring-banner"></div>
+    <div class="fork" id="fork"></div>
+    <div class="timeup" id="timeup"></div>
+    <div class="talkbox" id="talk"><img id="talk-face" alt=""><div><b id="talk-name"></b><p id="talk-text"></p></div></div>
+    <div class="puzzle top" id="puzzle"></div>
+    <div class="ring-map" id="ring-map"></div>
+    <div class="flash-white" id="flash-white"></div>
+  </section>
+
+  <!-- =========================================================== MODALS -->
+  <div class="overlay" id="pause-ov">
+    <div class="modal pause-card">
+      <h2 data-t="paused"></h2>
+      <div class="pause-btns">
+        <button class="btn btn-gold" data-act="resume">▶ <span data-t="resume"></span></button>
+        <button class="btn btn-ghost" data-act="how"><span data-t="howTo"></span></button>
+        <button class="btn btn-ghost" id="dock-sound" data-act="sound" aria-label="Sound"></button>
+        <button class="btn btn-ghost" data-act="lang" aria-label="Language"><b id="dock-lang">A</b></button>
+        <button class="btn btn-dark" data-act="home"><span data-t="quit"></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="intro-ov">
+    <div class="modal intro" id="intro" role="dialog" aria-modal="true">
+      <div class="art"><span class="intro-emoji" id="intro-emoji" aria-hidden="true"></span><div data-tolo="intro"></div></div>
+      <div class="body">
+        <div class="count-label" id="intro-count"></div>
+        <h2 id="intro-title"></h2>
+        <p class="say" id="intro-say"></p>
+        <div class="foot"><div class="dots" id="intro-dots"></div><span id="intro-btns" style="display:flex;gap:10px"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="res-ov">
+    <div class="modal results" role="dialog" aria-modal="true">
+      <div class="band" id="res-band"><img id="res-face" alt=""></div>
+      <h2 id="res-title"></h2>
+      <p class="msg" id="res-msg"></p>
+      <p class="best" id="res-best"></p>
+      <div class="res-stats" id="res-stats"></div>
+      <div class="res-save" id="res-save"></div>
+      <div class="btns" id="res-btns"></div>
+    </div>
+  </div>
+  <div class="overlay" id="sb-ov">
+    <div class="modal scoreboard" role="dialog" aria-modal="true">
+      <div class="sb-head"><h2>🏆 <span data-t="scores"></span></h2><button class="sheet-close" data-act="closesb" aria-label="Close">×</button></div>
+      <div class="sb-body" id="sb-body"></div>
+    </div>
+  </div>
+  <canvas id="fx"></canvas>
+  <div class="sr" id="live" aria-live="polite"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.js"}}</script>
+<script src="js/i18n.js?v=2"></script>
+<script type="module" src="js/game.js?v=3"></script>
+</body>
+</html>

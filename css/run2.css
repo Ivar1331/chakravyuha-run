@@ -1,0 +1,86 @@
+/* =====================================================================
+   Chakravyuha Run 2 — extra HUD: lives, the shadow meter, power and bow
+   buttons, the question card at the top, hints, loading bar
+   ===================================================================== */
+.load-bar { width: min(320px, 70vw); height: 10px; border-radius: 999px; background: rgba(255,244,220,.18); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(244,197,66,.4); }
+.load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-2), var(--gold)); transition: width .25s; }
+
+/* the home screen sits over the live 3D scene: keep the panel on the left on wide screens */
+#home { background: linear-gradient(90deg, rgba(10,6,4,.62), rgba(10,6,4,.15) 55%, transparent); }
+.hero-line { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.hero-line img { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle, #FFF7DD, #E8C88E); box-shadow: 0 0 0 3px var(--gold-2); object-fit: cover; }
+.hero-line span { display: flex; flex-direction: column; line-height: 1.2; }
+.hero-line b { font-size: 20px; color: var(--maroon); }
+.hero-line small { font-size: 14px; color: #7A5A3A; }
+@media (min-width: 900px) { .home-main { margin: 0; margin-left: 2vw; } }
+
+/* lives and the shadow meter under the top bar */
+.hud-sub { position: absolute; top: calc(80px + env(safe-area-inset-top, 0px)); right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.lives { display: flex; gap: 3px; padding: 4px 10px; border-radius: 999px; background: rgba(27,14,8,.7); }
+.lives i { font-style: normal; font-size: 20px; color: #4a2a2a; filter: grayscale(1); transition: .3s; }
+.lives i.on { color: #FF4A5A; filter: none; text-shadow: 0 0 8px rgba(255,80,90,.7); }
+.shadow-meter { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(27,14,8,.7); color: #d8c0ff; font-weight: 800; font-size: 12px; }
+.shadow-meter i { position: relative; width: 92px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+.shadow-meter i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #7a3aff, #ff3a5a); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .2s; }
+.shadow-meter.hot { animation: lowPulse .4s ease-in-out infinite alternate; }
+
+/* the demon's darkness creeping in from the edges */
+.danger-vig { position: absolute; inset: 0; pointer-events: none !important; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(40,0,30,.55) 75%, rgba(10,0,8,.92) 100%); z-index: 3; }
+
+/* action buttons: divine power (a ring that fills) and the bow */
+.act-btns { position: absolute; right: 14px; bottom: calc(18px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; align-items: center; z-index: 5; }
+.power-btn2, .bow-btn { position: relative; width: 78px; height: 78px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; font-size: 34px;
+  background: radial-gradient(circle at 40% 35%, #FFF4DC, #E8B86A 70%, #9A5A10); box-shadow: 0 6px 0 #6A3A08, 0 8px 20px rgba(0,0,0,.4); touch-action: manipulation; }
+.bow-btn { width: 70px; height: 70px; font-size: 30px; }
+.bow-btn.cool { filter: grayscale(.7) brightness(.8); }
+.bow-btn:active, .power-btn2:active { transform: translateY(4px); box-shadow: 0 2px 0 #6A3A08; }
+.power-btn2 svg { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); transform: rotate(-90deg); }
+.power-btn2 .trk { fill: none; stroke: rgba(27,14,8,.6); stroke-width: 7; }
+.power-btn2 .fill { fill: none; stroke: #FFD45C; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 276.5; stroke-dashoffset: 276.5; transition: stroke-dashoffset .3s; filter: drop-shadow(0 0 6px #FFB52A); }
+.power-btn2 em { font-style: normal; filter: grayscale(.8); opacity: .7; transition: .3s; }
+.power-btn2.ready em, .power-btn2.active em { filter: none; opacity: 1; }
+.power-btn2.ready { animation: powerGlow .9s ease-in-out infinite alternate; }
+.power-btn2.active { background: radial-gradient(circle at 40% 35%, #FFFFFF, #FFD45C 60%, #E07A10); }
+@keyframes powerGlow { from { box-shadow: 0 6px 0 #6A3A08, 0 0 10px 2px rgba(255,210,90,.5); } to { box-shadow: 0 6px 0 #6A3A08, 0 0 34px 12px rgba(255,210,90,.95); } }
+
+/* hints for each new obstacle */
+.hint { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); opacity: 0; padding: 12px 22px; border-radius: 20px; max-width: min(560px, 90vw); text-align: center;
+  background: rgba(27,14,8,.88); color: #FFF4DC; font-weight: 800; font-size: clamp(18px, 2.6vw, 26px); box-shadow: inset 0 0 0 3px var(--gold); pointer-events: none !important; z-index: 6; }
+.hint.show { animation: hintIn 2.6s ease forwards; }
+@keyframes hintIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } 20% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
+
+/* the question card sits at the top so the glowing gates below stay in view */
+.puzzle.top { top: calc(76px + env(safe-area-inset-top, 0px)); bottom: auto; transform: translate(-50%, -160%); width: min(760px, calc(100% - 20px)); }
+.puzzle.top.show { transform: translate(-50%, 0); }
+.pz-run { font-size: 13px; font-weight: 800; color: var(--maroon-2); animation: lowPulse .6s ease-in-out infinite alternate; }
+.pz-opts.lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pz-opts.lanes button { justify-content: center; text-align: center; flex-direction: column; gap: 2px; min-height: 64px; }
+.pz-opts.lanes kbd { display: grid !important; width: 30px; height: 24px; font-size: 16px; }
+.pz-opts.lanes button.on { background: #FFF0B8; box-shadow: inset 0 0 0 3px var(--gold-2), 0 4px 0 var(--gold-2); }
+.pz-opts.lanes button.right { background: #3FD27A; color: #fff; }
+.pz-opts.lanes button.bad { background: #FF6A4A; color: #fff; }
+.puzzle.top .pz-q { margin: 4px 0; }
+
+/* the talk box moves up out of the way of the action buttons */
+.talkbox { bottom: calc(110px + var(--safe-b)); }
+.flash-white.gold { background: radial-gradient(circle, #FFF6C8, #FFC24A); }
+.flash-white.gold.on { animation: whiteFlash .9s ease forwards; }
+.hud-streak { top: calc(80px + env(safe-area-inset-top, 0px)); }
+
+@media (max-width: 640px) {
+  .act-btns { right: 10px; gap: 10px; }
+  .power-btn2 { width: 66px; height: 66px; font-size: 28px; }
+  .bow-btn { width: 60px; height: 60px; font-size: 26px; }
+  .hud-sub { top: calc(72px + env(safe-area-inset-top, 0px)); }
+  .shadow-meter i { width: 64px; }
+  .puzzle.top { top: calc(118px + env(safe-area-inset-top, 0px)); padding: 8px 10px 10px; }
+  .pz-opts.lanes button { min-height: 54px; font-size: 15px; padding: 4px 6px; }
+  .puzzle.top .pz-q { font-size: 16px; }
+  .talkbox { bottom: calc(96px + var(--safe-b)); }
+}
+@media (prefers-reduced-motion: reduce) { .power-btn2.ready, .shadow-meter.hot, .pz-run { animation: none; } }
+.talkbox:not(.show) { opacity: 0; pointer-events: none; transition: transform .35s, opacity .35s; }
+.puzzle:not(.show) { opacity: 0; visibility: hidden; }
+.puzzle { transition: transform .4s cubic-bezier(.3,1.4,.5,1), opacity .3s, visibility 0s linear .4s; }
+.puzzle.show { transition: transform .4s cubic-bezier(.3,1.4,.5,1), opacity .3s; }
